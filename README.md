@@ -34,3 +34,12 @@ Scripts for analyzing hydrological data in the Gazelle Valley basin.
 
 ## Dependencies
 `pandas`, `numpy`, `matplotlib`, `seaborn`, `datetime`
+
+---
+
+## v2 (`v2/`) — current version
+Same pipeline, refactored: shared code in `v2/utils/`, all paths and parameters in `v2/config.py`.
+Notebooks: `01_discharge`, `02_rain`, `03_rain_flow_matching`, `04_hydrographs`. Run them in order, from inside `v2/`.
+Edit `config.py` first if data file names or location change.
+The root notebooks are the older version and are kept for reference.
+Requires numpy >= 2.0 (`np.trapezoid`).
