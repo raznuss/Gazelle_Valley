@@ -72,7 +72,7 @@ def build_event_table(df: pd.DataFrame) -> pd.DataFrame:
 
         # volume via trapz (timestamps → seconds)
         t_sec  = (seg_ts - seg_ts[0]).astype("timedelta64[s]").astype(np.float64)
-        volume = float(np.trapz(seg_q, t_sec))
+        volume = float(np.trapezoid(seg_q, t_sec))
 
         peak_local = int(np.argmax(seg_q))
 

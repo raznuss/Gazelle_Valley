@@ -134,7 +134,7 @@ def plot_hydrograph(discharge_df: pd.DataFrame,
 
     peak_q    = q_sel["discharge_cms"].max() if not q_sel.empty else 0.0
     t_sec     = (q_sel["timestamp"] - q_sel["timestamp"].iloc[0]).dt.total_seconds() if not q_sel.empty else pd.Series([], dtype=float)
-    total_vol = float(np.trapz(q_sel["discharge_cms"].values, t_sec.values)) if not q_sel.empty else 0.0
+    total_vol = float(np.trapezoid(q_sel["discharge_cms"].values, t_sec.values)) if not q_sel.empty else 0.0
 
     if catchment_area_km2:
         rain_vol = total_rain_mm * catchment_area_km2 * 1000.0
