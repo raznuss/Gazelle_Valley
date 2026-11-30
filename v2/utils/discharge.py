@@ -70,9 +70,10 @@ def build_event_table(df: pd.DataFrame) -> pd.DataFrame:
         seg_ts = ts[start_pos : end_pos + 1]
         seg_q  = q[start_pos  : end_pos + 1]
 
-        # volume via trapz (timestamps → seconds)
-        t_sec  = (seg_ts - seg_ts[0]).astype("timedelta64[s]").astype(np.float64)
-        volume = float(np.trapezoid(seg_q, t_sec))
+        # Volume: sum of Q[i] * dt[i], dt = seconds since the previous sample
+        # (first sample has dt = 0). Same rule as the original v1 notebook.
+        dt_sec = np.diff(seg_ts).astype("timedelta64[s]").astype(np.float64)
+        volume = float(np.sum(seg_q[1:] * dt_sec))
 
         peak_local = int(np.argmax(seg_q))
 
