@@ -15,13 +15,13 @@ FLOW_RAIN_CSV       = DATA_ROOT / "discharge" / "flow_rain_events.csv"
 # ── Rain gauges ────────────────────────────────────────────────────────────────
 RAIN_ROOT = DATA_ROOT / "Precipiteion_Data"
 
-GV_RAW_CSV   = RAIN_ROOT / "gazelle_valley" / "20230921_20250917.csv"
-ZIV_RAW_CSV  = RAIN_ROOT / "ziv"            / "20230921_20250917.csv"
-RAM_RAW_CSV  = RAIN_ROOT / "givat_ram"      / "20231030_20260429.csv"
+GV_RAW_CSV   = RAIN_ROOT / "gazelle_valley" / "20230921_20260609.csv"
+ZIV_RAW_CSV  = RAIN_ROOT / "ziv"            / "20230921_20260610.csv"
+RAM_RAW_CSV  = RAIN_ROOT / "givat_ram"      / "20231030_20260616.csv"
 
-GV_PROC_CSV  = RAIN_ROOT / "gazelle_valley" / "20230921_20250917_processed.csv"
-ZIV_PROC_CSV = RAIN_ROOT / "ziv"            / "20230921_20250917_processed.csv"
-RAM_PROC_CSV = RAIN_ROOT / "givat_ram"      / "20231030_20260429_processed.csv"
+GV_PROC_CSV  = RAIN_ROOT / "gazelle_valley" / "20230921_20260609_processed.csv"
+ZIV_PROC_CSV = RAIN_ROOT / "ziv"            / "20230921_20260610_processed.csv"
+RAM_PROC_CSV = RAIN_ROOT / "givat_ram"      / "20231030_20260616_processed.csv"
 
 RAIN_EVENTS_RAM_CSV = RAIN_ROOT / "rain_events_givat_ram.csv"
 
