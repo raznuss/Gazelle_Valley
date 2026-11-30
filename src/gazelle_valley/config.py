@@ -2,10 +2,12 @@
 Central configuration: all file paths and hydrological parameters.
 Edit this file to adapt the project to a new data location or season.
 """
+import os
 from pathlib import Path
 
 # ── Data root ────────────────────────────────────────────────────────────────
-DATA_ROOT = Path(r"D:\Development\RESEARCH\Gazelle_Valley\Data")
+# Override with the GAZELLE_DATA_ROOT environment variable on another machine.
+DATA_ROOT = Path(os.environ.get("GAZELLE_DATA_ROOT", r"D:\Development\RESEARCH\Gazelle_Valley\Data"))
 
 # ── Discharge ─────────────────────────────────────────────────────────────────
 DISCHARGE_RAW_CSV   = DATA_ROOT / "discharge" / "discharge_rakafot_gazelle.csv"

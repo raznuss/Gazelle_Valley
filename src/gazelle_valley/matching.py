@@ -5,11 +5,9 @@ from datetime import timedelta
 from typing import Optional
 import pandas as pd
 import numpy as np
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import config as cfg
+from gazelle_valley import config as cfg
+from gazelle_valley.rain import summarize_rain_for_events
 
 
 def find_rain_boundary(rain_dfs: list, flow_time: pd.Timestamp,
@@ -55,8 +53,6 @@ def build_rainflow_table(flow_events: pd.DataFrame,
 
     Returns a MultiIndex column DataFrame.
     """
-    from utils.rain import summarize_rain_for_events
-
     # ── 1. find rain boundaries ────────────────────────────────────────────────
     rain_starts, rain_ends = [], []
     for _, row in flow_events.iterrows():

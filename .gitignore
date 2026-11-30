@@ -4,3 +4,12 @@ __pycache__/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Local tool settings
+.claude/settings.local.json
+
+# Packaging / tests
+*.egg-info/
+.pytest_cache/
+build/
+dist/

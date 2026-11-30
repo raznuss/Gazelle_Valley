@@ -1,45 +1,53 @@
-# Gazelle Valley – Rain & Flow Data Processing
+# Gazelle Valley – Rain & Flow Analysis
 
-Scripts for analyzing hydrological data in the Gazelle Valley basin.
+Rainfall–runoff analysis for the Gazelle Valley urban catchment (Jerusalem, about 1.1 km²).
+It detects flow events at the Rakafot discharge gauge, processes three rain gauges,
+and matches each flow event to its rainfall.
 
----
+## Layout
 
-## 1. Discharge Event Detection (`01_discharge_data_process`)
-- Identifies flow events from raw discharge data (threshold = 0.01 m³/s).
-- Merges events within 48 hours.
-- Calculates: start/end/peak time, total volume, peak discharge.
-- Outputs: `flow_events_processed.csv` + hydrograph and event plots.
+```
+src/gazelle_valley/   Python package (all logic)
+    config.py         paths and parameters (one place to edit)
+    discharge.py      flow event detection, merging, season IDs
+    rain.py           gauge processing, intensities, rain events
+    matching.py       rain–flow matching, runoff coefficients
+    plots.py          plotting helpers
+notebooks/            the pipeline, run in order 01 → 04
+tests/                unit tests (pytest)
+legacy/               original v1 notebooks, kept for reference
+experiments/          side work (SWMM visualisation, rain-to-text conversion)
+```
 
-## 2. Rain Gauge Processing (`02_rain_gauge_data_process`)
-- Processes rain data from 3 stations: Gazelle Valley, Ziv (LAB), Givat Ram (IMS).
-- Resamples to fixed intervals (5–10 min), computes intensity (mm/hr).
-- Sets summer rain (Jul–Aug) to 0 for LAB gauges.
-- Saves cleaned `_processed.csv` files.
+## Setup
 
-## 3. Rain–Flow Event Matching (`03_match_rain_to_flow_events`)
-- Matches flow events with rain events (±24h window, 12h step).
-- Extracts rainfall stats: total rain, peak intensity & timing.
-- Builds MultiIndex DataFrame: flow + rain per event.
-- Assigns seasonal event IDs (e.g. 2023/2024).
-- Visualizes rain–flow relations and filters dry events.
+```powershell
+python -m pip install -e ".[dev]"
+```
 
----
+Data lives outside the repo. The default is `D:\Development\RESEARCH\Gazelle_Valley\Data`.
+On another machine, set the `GAZELLE_DATA_ROOT` environment variable, or edit `config.py`.
+When new gauge files arrive, update the file names in `config.py`.
 
-## Output
-- Clean rain and discharge tables.
-- Event summary with rainfall & discharge metrics.
-- Visual plots: hydrographs, histograms, scatter plots.
+## Pipeline
 
----
+| Notebook | What it does | Output |
+|---|---|---|
+| `01_discharge` | Finds flow events (threshold 0.01 m³/s, merge gap 48 h); volume, peak, times | `flow_events_processed.csv` |
+| `02_rain` | Processes 3 gauges (Gazelle Valley, Ziv, Givat Ram); intensities for 10 min – 24 h; July–August set to 0 for the lab gauges (dew); finds rain events | `*_processed.csv`, `rain_events_givat_ram.csv` |
+| `03_rain_flow_matching` | Finds the rain window of each flow event; rain statistics per station; runoff coefficient; season IDs (Sep–Aug, e.g. 101); drops events with under 1 mm | `flow_rain_events.csv` |
+| `04_hydrographs` | Hydrograph with rain bars for one event or a custom period | plots |
 
-## Dependencies
-`pandas`, `numpy`, `matplotlib`, `seaborn`, `datetime`
+Run the notebooks in order. Notebooks are stored without outputs.
 
----
+## Tests
 
-## v2 (`v2/`) — current version
-Same pipeline, refactored: shared code in `v2/utils/`, all paths and parameters in `v2/config.py`.
-Notebooks: `01_discharge`, `02_rain`, `03_rain_flow_matching`, `04_hydrographs`. Run them in order, from inside `v2/`.
-Edit `config.py` first if data file names or location change.
-The root notebooks are the older version and are kept for reference.
-Requires numpy >= 2.0 (`np.trapezoid`).
+```powershell
+python -m pytest
+```
+
+## Notes
+
+- `legacy/` notebooks need an older pandas (they use the removed `"T"` frequency alias).
+  The package gives the same results as `legacy/` (checked on discharge, rain, and matching).
+- Requires numpy 2 or newer.
