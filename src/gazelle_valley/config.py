@@ -19,11 +19,11 @@ RAIN_ROOT = DATA_ROOT / "Precipiteion_Data"
 
 GV_RAW_CSV   = RAIN_ROOT / "gazelle_valley" / "20230921_20260609.csv"
 ZIV_RAW_CSV  = RAIN_ROOT / "ziv"            / "20230921_20260610.csv"
-RAM_RAW_CSV  = RAIN_ROOT / "givat_ram"      / "20231030_20260616.csv"
+RAM_RAW_CSV  = RAIN_ROOT / "givat_ram"      / "20231030_20261206.csv"
 
 GV_PROC_CSV  = RAIN_ROOT / "gazelle_valley" / "20230921_20260609_processed.csv"
 ZIV_PROC_CSV = RAIN_ROOT / "ziv"            / "20230921_20260610_processed.csv"
-RAM_PROC_CSV = RAIN_ROOT / "givat_ram"      / "20231030_20260616_processed.csv"
+RAM_PROC_CSV = RAIN_ROOT / "givat_ram"      / "20231030_20261206_processed.csv"
 
 RAIN_EVENTS_RAM_CSV = RAIN_ROOT / "rain_events_givat_ram.csv"
 

@@ -132,6 +132,22 @@ def append_new(new: pd.DataFrame, path, dry_run: bool = False) -> dict:
     return s
 
 
+def write_new_file(df: pd.DataFrame, path, first: str | pd.Timestamp | None = None) -> Path:
+    """Write a complete gauge file (same layout as the manual files). Refuses to overwrite."""
+    path = Path(path)
+    if path.exists():
+        raise FileExistsError(path)
+    if first is not None:
+        df = df[df["timestamp"] >= pd.Timestamp(first)]
+    out = pd.DataFrame({
+        "Date Time": df["timestamp"].dt.strftime("%d/%m/%Y %H:%M"),
+        "Rain (mm)": [f"{v:g}" for v in df["rain_mm"]],
+    })
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        out.to_csv(f, index=False, lineterminator="\r\n")
+    return path
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--start", help="YYYY-MM-DD (default: one day before the file's last row)")
