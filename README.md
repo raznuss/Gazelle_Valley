@@ -40,6 +40,22 @@ When new gauge files arrive, update the file names in `config.py`.
 
 Run the notebooks in order. Notebooks are stored without outputs.
 
+## Adding new discharge data
+
+1. In the YAMMA portal: Reports → Stream History Report → site Emek Hatsvaim, stream `Level (Ra)` (water level, cm).
+   Choose the dates from a little before the last row in the discharge file, and export to CSV.
+2. Check, then append:
+
+```powershell
+python -m gazelle_valley.ingest PATH\TO\HistReport.csv --dry-run
+python -m gazelle_valley.ingest PATH\TO\HistReport.csv
+```
+
+This does what the old Excel procedure did: UTC + 2 h (no daylight saving), `Level (m) = max(cm/100, 0)`,
+and discharge from the rating curve. A dated backup of the discharge file is made first.
+Nothing is written if the overlapping rows do not match the existing file.
+Then re-run notebooks 01 and 03. The rain files must cover the same dates.
+
 ## Tests
 
 ```powershell
