@@ -16,7 +16,7 @@ def test_times_are_converted_to_fixed_gmt_plus_2():
 
 def test_append_adds_only_new_rows_and_checks_overlap(tmp_path):
     f = tmp_path / "ram.csv"
-    f.write_bytes("Date Time,Rain (mm)\r\n01/01/2026 10:00,0\r\n01/01/2026 10:10,0.2\r\n".encode("utf-8-sig"))
+    f.write_bytes("Date Time,Rain (mm)\r\n01/01/2026 12:00,0\r\n01/01/2026 12:10,0.2\r\n".encode("utf-8-sig"))
     ok = parse_records(_payload(("2026-01-01T12:10:00+02:00", 0.2), ("2026-01-01T12:20:00+02:00", 0.5)))
     s = append_new(ok, f)
     assert s["written"] and s["rows_to_append"] == 1
