@@ -195,3 +195,40 @@ def plot_hydrograph(discharge_df: pd.DataFrame,
     fig.suptitle(title, fontsize=18, fontweight="bold")
     fig.tight_layout()
     return fig
+
+
+def plot_hydrograph_interactive(discharge_df: pd.DataFrame,
+                                rain_df: pd.DataFrame,
+                                start: pd.Timestamp,
+                                end: pd.Timestamp,
+                                title: str = "Hydrograph",
+                                html_path=None):
+    """
+    Interactive version of plot_hydrograph (Plotly): zoom, pan, hover, range slider.
+    Same data and axes: discharge line (left), rain intensity bars on an inverted right axis.
+    If html_path is given, a standalone HTML file is written (opens in any browser).
+    """
+    import plotly.graph_objects as go
+
+    q = discharge_df[(discharge_df["timestamp"] >= start) & (discharge_df["timestamp"] <= end)]
+    r = rain_df[(rain_df["date_time"] >= start) & (rain_df["date_time"] <= end)]
+
+    fig = go.Figure()
+    fig.add_bar(x=r["date_time"], y=r["rain_intens_10min_mm_hr"], name="Rain intensity [mm/h]",
+                marker_color="rgba(0,0,255,0.45)", yaxis="y2",
+                hovertemplate="%{x|%d/%m %H:%M}<br>%{y:.1f} mm/h<extra>Rain</extra>")
+    fig.add_scatter(x=q["timestamp"], y=q["discharge_cms"], name="Discharge [m³/s]",
+                    mode="lines", line=dict(color="black", width=2),
+                    hovertemplate="%{x|%d/%m %H:%M}<br>%{y:.3f} m³/s<extra>Discharge</extra>")
+    rmax = float(r["rain_intens_10min_mm_hr"].max()) if len(r) else 1.0
+    fig.update_layout(
+        title=title, template="plotly_white", hovermode="x unified",
+        xaxis=dict(rangeslider=dict(visible=True), title="Time (GMT+2)"),
+        yaxis=dict(title="Discharge [m³/s]", rangemode="tozero"),
+        yaxis2=dict(title="Rain intensity [mm/h]", overlaying="y", side="right",
+                    range=[rmax * 2.2, 0], showgrid=False),
+        legend=dict(orientation="h", y=1.08),
+    )
+    if html_path:
+        fig.write_html(str(html_path), include_plotlyjs=True, config={"scrollZoom": True})
+    return fig

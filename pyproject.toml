@@ -12,6 +12,7 @@ dependencies = [
     "pandas>=2.2",
     "matplotlib>=3.9",
     "seaborn>=0.13",
+    "plotly>=5.0",
 ]
 
 [project.optional-dependencies]
