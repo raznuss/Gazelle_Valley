@@ -60,7 +60,7 @@ legend = [Line2D([], [], marker="o", color="none", markerfacecolor=BLUE, markers
           for c, m, s, lab in STY.values()]
 
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(14, 7), gridspec_kw={"wspace": 0.2})
-fig.subplots_adjust(top=0.82, left=0.06, right=0.98, bottom=0.17)
+fig.subplots_adjust(top=0.82, left=0.06, right=0.98, bottom=0.1)
 fig.suptitle(H(f"אחוז הנגר בכל אירועי הזרימה ({len(ev_ok)} אירועים)"), fontsize=22, fontweight="bold", color=INK, y=0.97)
 fig.text(0.5, 0.895, H("נתוני גשם: גבעת רם | שטח האגן: 1.1 קמ\"ר"), ha="center", fontsize=12, color=GREY)
 
@@ -94,9 +94,6 @@ a2.set_xticks(ticks); a2.set_xticklabels([f"{t:%m/%Y}" for t in ticks], fontsize
 a2.set_ylabel(H("אחוז הנגר"), fontsize=13, color=INK)
 a2.set_title(H("אחוז הנגר בכל אירוע, לפי תאריך"), loc="right", fontsize=15, color=INK, fontweight="bold", pad=10)
 
-note = "; ".join(f"{t:%d/%m/%Y}: {c * 100:,.0f}%" for t, c in zip(bad.t, bad.c))
-fig.text(0.5, 0.04, H(f"לא מוצג בגרפים: אירוע עם אחוז נגר מעל 100%, וזה לא ייתכן פיזיקלית ({note}). הזרימה באירוע הזה הייתה קבועה כ-12 שעות, וזה לא נראה כמו זרימה מגשם."),
-         ha="center", fontsize=11, color=GREY)
 fig.savefig("reports/runoff_all_events.png", dpi=150)
 plt.close(fig)
 print("saved reports/runoff_all_events.png")
