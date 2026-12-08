@@ -1,6 +1,6 @@
 """
 Runoff coefficient of all flow events (Givat Ram rain, catchment 1.1 km2), from flow_rain_events.csv.
-Left : runoff depth vs rain depth (linear), lines of constant runoff coefficient.
+Left : runoff depth vs rain depth (linear), lines of constant runoff coefficient (5, 10, 15, 20 %).
 Right: runoff coefficient of each event in time order, linear axis 0-100 %.
 The latest event is shown three ways: whole event, without the intense downpour, and the downpour alone.
 Events with a coefficient above 100 % are physically impossible (rain not measured / not representative);
@@ -67,7 +67,7 @@ fig.text(0.5, 0.895, H("נתוני גשם: גבעת רם | שטח האגן: 1.1 
 # ---- left: rain vs runoff (linear)
 style(a1)
 x = np.array([0, 190])
-for c in (0.05, 0.1, 0.2):
+for c in (0.05, 0.1, 0.15, 0.2):
     a1.plot(x, x * c * 1.0, color="#9aa5b1", lw=1.2, ls="--", zorder=1)
     a1.text(min(186, 24 / c - 4), min(186, 24 / c - 4) * c + 0.3, f"{c * 100:g}%", color=GREY, fontsize=11, ha="right", va="bottom")
 a1.scatter(others.rain, others.runoff, c=BLUE, s=55, zorder=3, edgecolor="white", lw=0.8)
