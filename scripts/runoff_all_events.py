@@ -1,7 +1,7 @@
 """
 Runoff coefficient of all flow events (Givat Ram rain, catchment 1.1 km2), from flow_rain_events.csv.
 Left : runoff depth vs rain depth (linear), lines of constant runoff coefficient (5, 10, 15, 20 %).
-Right: runoff coefficient of each event in time order, linear axis 0-100 %.
+Right: runoff coefficient of each event in time order, linear axis (up to the largest value).
 The latest event is shown three ways: whole event, without the intense downpour, and the downpour alone.
 Events with a coefficient above 100 % are physically impossible (rain not measured / not representative);
 they are listed in a note, not plotted.
@@ -87,7 +87,8 @@ a2.scatter(others.t, others.c, c=BLUE, s=55, zorder=3, edgecolor="white", lw=0.8
 for k, off in (("whole", 0), ("without", -9), ("burst", 9)):
     c, mk, s, _ = STY[k]; m, ro = parts[k]
     a2.scatter([last.t + pd.Timedelta(days=off)], [ro / m], c=c, marker=mk, s=s, zorder=5, edgecolor="white", lw=1)
-a2.set_ylim(0, 1); a2.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v * 100:.0f}%"))
+top = max(ev_ok.c.max(), *(ro / m for m, ro in parts.values()))
+a2.set_ylim(0, np.ceil(top * 1.1 / 0.05) * 0.05); a2.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v * 100:.0f}%"))
 a2.set_xlim(pd.Timestamp("2023-10-01"), pd.Timestamp("2027-01-15"))
 ticks = pd.date_range("2024-01-01", "2027-01-01", freq="6MS")
 a2.set_xticks(ticks); a2.set_xticklabels([f"{t:%m/%Y}" for t in ticks], fontsize=11)
