@@ -33,8 +33,8 @@ med = ev_ok.c.median()
 # ---------------------------------------------------------------- latest event: with / without the intense downpour
 d = load_discharge(cfg.DISCHARGE_RAW_CSV)
 r = pd.read_csv(cfg.RAM_PROC_CSV); r["date_time"] = pd.to_datetime(r["date_time"]); r["mm"] = r.rain_intens_10min_mm_hr / 6
-rain_a, rain_b = pd.Timestamp("2026-12-02 06:50"), pd.Timestamp("2026-12-02 09:40")      # the downpour (rain episode)
-flow_a, flow_b = pd.Timestamp("2026-12-02 07:35"), pd.Timestamp("2026-12-02 10:00")      # its flow response
+rain_a, rain_b = pd.Timestamp("2026-12-02 08:00"), pd.Timestamp("2026-12-02 08:50")      # the strongest hour (10-min values 08:00..08:50)
+flow_a, flow_b = pd.Timestamp("2026-12-02 08:00"), pd.Timestamp("2026-12-02 10:00")      # its flow response (until the flow is low again)
 q = d[(d.timestamp >= flow_a) & (d.timestamp <= flow_b)]
 burst_vol = float((q.discharge_cms.values[1:] * np.diff(q.timestamp.values).astype("timedelta64[s]").astype(float)).sum())
 burst_mm = float(r[(r.date_time >= rain_a) & (r.date_time <= rain_b)].mm.sum())
@@ -53,8 +53,8 @@ def style(ax):
     ax.tick_params(colors=INK, labelsize=11)
     ax.grid(color="#d5dbe1", lw=0.8, zorder=0); ax.set_axisbelow(True)
 
-STY = {"whole": (HOT, "o", 130, "כל האירוע האחרון"), "without": (HOT2, "D", 90, "האירוע האחרון בלי המטח העצמתי"),
-       "burst": (HOT3, "^", 110, "המטח העצמתי בלבד")}
+STY = {"whole": (HOT, "o", 130, "כל האירוע האחרון"), "without": (HOT2, "D", 90, "האירוע האחרון בלי השעה החזקה"),
+       "burst": (HOT3, "^", 110, "השעה החזקה בלבד")}
 legend = [Line2D([], [], marker="o", color="none", markerfacecolor=BLUE, markersize=9, label=H("אירועים קודמים"))] + \
          [Line2D([], [], marker=m, color="none", markerfacecolor=c, markeredgecolor="white", markersize=10, label=H(lab))
           for c, m, s, lab in STY.values()]
@@ -95,7 +95,7 @@ a2.set_ylabel(H("אחוז הנגר"), fontsize=13, color=INK)
 a2.set_title(H("אחוז הנגר בכל אירוע, לפי תאריך"), loc="right", fontsize=15, color=INK, fontweight="bold", pad=10)
 
 note = "; ".join(f"{t:%d/%m/%Y}: {c * 100:,.0f}%" for t, c in zip(bad.t, bad.c))
-fig.text(0.5, 0.04, H(f"לא מוצג בגרפים: אירוע עם אחוז נגר מעל 100%, וזה לא ייתכן פיזיקלית ({note}). כנראה שהגשם לא נמדד נכון באירוע הזה."),
+fig.text(0.5, 0.04, H(f"לא מוצג בגרפים: אירוע עם אחוז נגר מעל 100%, וזה לא ייתכן פיזיקלית ({note}). הזרימה באירוע הזה הייתה קבועה כ-12 שעות, וזה לא נראה כמו זרימה מגשם."),
          ha="center", fontsize=11, color=GREY)
 fig.savefig("reports/runoff_all_events.png", dpi=150)
 plt.close(fig)
