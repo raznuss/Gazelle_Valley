@@ -1,6 +1,11 @@
-"""Plain-language hydrograph designs for non-hydrologists (Hebrew), latest event. Units: mm, m3/s, m3."""
+"""
+Simple hydrograph pictures for non-hydrologists (Hebrew), latest rain event.
+Message: one hour of very intense rain created the flow peak; the rest of the event had weaker rain and low flow.
+Units: mm/h (rain intensity), m3/s (flow), m3 (volume). No axis is cut.
+Outputs: reports/public_A_two_graphs.png, public_B_numbers_and_graphs.png, public_C_day_table.png
+"""
 import matplotlib; matplotlib.use("Agg")
-import matplotlib.pyplot as plt, matplotlib.dates as mdates
+import matplotlib.pyplot as plt
 import numpy as np, pandas as pd
 from matplotlib.ticker import FuncFormatter
 from bidi.algorithm import get_display
@@ -9,10 +14,11 @@ from gazelle_valley.discharge import load_discharge
 
 plt.rcParams.update({"font.family": "Arial", "axes.unicode_minus": False})
 H = get_display
-BLUE, DARK, INK, GREY, BAND = "#1f77b4", "#2c3e50", "#1b2a3a", "#7b8794", "#f3f6f9"
+BLUE, LIGHT, DARK, INK, GREY, BAND, HOT = "#1f77b4", "#6aa7d6", "#2c3e50", "#1b2a3a", "#7b8794", "#f3f6f9", "#e8710a"
 DAYS = ["שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון"]
-Q_UNIT = "מ³/ש׳"          # m3/s
+Q = "מ³/ש׳"
 
+# ---------------------------------------------------------------- data
 d = load_discharge(cfg.DISCHARGE_RAW_CSV)
 r = pd.read_csv(cfg.RAM_PROC_CSV); r["date_time"] = pd.to_datetime(r["date_time"])
 ev = pd.read_csv(cfg.FLOW_RAIN_CSV).iloc[2:]
@@ -21,126 +27,117 @@ end = min(r.date_time.max(), d.timestamp.max() + pd.Timedelta(hours=1))
 q = d[(d.timestamp >= start) & (d.timestamp <= end)].copy()
 rr = r[(r.date_time >= start) & (r.date_time <= end)].copy()
 rr["mm"] = rr.rain_intens_10min_mm_hr / 6
-hourly = rr.set_index("date_time").mm.resample("1h").sum()
-rr["cum"] = rr.mm.cumsum()
+hourly = rr.set_index("date_time").mm.resample("1h").sum()           # mm in each clock hour = mm per hour
 total_mm = rr.mm.sum()
 sec = (q.timestamp - q.timestamp.iloc[0]).dt.total_seconds().values
-vol_r = None
-vol = float(np.trapezoid(q.discharge_cms.values, sec))
-vol_r = round(vol, -2)
+vol = round(float(np.trapezoid(q.discharge_cms.values, sec)), -2)
 ip = q.discharge_cms.idxmax(); peak_t, peak_q = q.loc[ip, "timestamp"], q.loc[ip, "discharge_cms"]
 ongoing = rr.date_time.max() >= r.date_time.max() - pd.Timedelta(hours=3)
-dayfmt = lambda t: f"{DAYS[t.weekday()]} {t:%d/%m}"
+
+b0 = hourly.idxmax(); b1 = b0 + pd.Timedelta(hours=1); burst_mm = hourly.max()      # the strongest hour
+rest = hourly[(hourly.index < b0) | (hourly.index >= b1)]
+rest_max_rain = rest.max()
+rest_max_flow = q[(q.timestamp < b0) | (q.timestamp >= b1 + pd.Timedelta(hours=1))].discharge_cms.max()
+ratio = peak_q / rest_max_flow
 x0, x1 = start.normalize(), end.normalize() + pd.Timedelta(days=1)
-print(f"rain {total_mm:.1f} mm, volume {vol_r:,.0f} m3, peak {peak_q:.3f} m3/s at {peak_t}, window {start} - {end}")
+dayfmt = lambda t: f"{DAYS[t.weekday()]} {t:%d/%m}"
+print(f"strong hour {burst_mm:.1f} mm/h at {b0}; peak {peak_q:.3f} m3/s at {peak_t}; rest: max rain {rest_max_rain:.1f} mm/h, "
+      f"max flow {rest_max_flow:.3f}; ratio {ratio:.1f}; total rain {total_mm:.1f} mm; volume {vol:,.0f} m3")
 
 
+# ---------------------------------------------------------------- helpers
 def style(ax):
     for s in ("top", "right"): ax.spines[s].set_visible(False)
     for s in ("left", "bottom"): ax.spines[s].set_color("#b8c1cc")
     ax.tick_params(colors=INK, labelsize=12)
 
-def bands(ax):
-    """Alternate light bands per day, so days are easy to tell apart."""
-    for i, dd in enumerate(pd.date_range(x0, x1 - pd.Timedelta(days=1))):
+def days_axis(ax):
+    dl = list(pd.date_range(x0, x1 - pd.Timedelta(days=1)))
+    for i, dd in enumerate(dl):
         if i % 2 == 0: ax.axvspan(dd, dd + pd.Timedelta(days=1), color=BAND, zorder=0, lw=0)
     ax.set_xlim(x0, x1)
-
-def day_axis(ax):
-    """Day name centred inside each day (no tick marks)."""
-    days = list(pd.date_range(x0, x1 - pd.Timedelta(days=1)))
-    ax.set_xticks([dd + pd.Timedelta(hours=12) for dd in days])
-    ax.set_xticklabels([H(dayfmt(dd)) for dd in days], fontsize=12)
+    ax.set_xticks([dd + pd.Timedelta(hours=12) for dd in dl])
+    ax.set_xticklabels([H(dayfmt(dd)) for dd in dl], fontsize=12)
     ax.tick_params(axis="x", length=0)
 
-def q_axis(ax, top):
-    ax.set_ylim(0, top); ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
+def headline(fig, y=0.97):
+    fig.text(0.5, y, H("גשם חזק של שעה אחת יצר את שיא הזרימה בנחל"), ha="center", fontsize=22, fontweight="bold", color=INK)
+    fig.text(0.5, y - 0.042, H(f"{burst_mm:.1f} מ\"מ גשם בשעה אחת הביאו זרימה גבוהה פי {ratio:.1f} מכל שיא אחר באירוע"),
+             ha="center", fontsize=14, color=DARK)
+    fig.text(0.5, y - 0.075, H("אירוע הגשם האחרון בעמק הצבאים | נתוני גשם: גבעת רם | נתוני זרימה: עמק הצבאים"
+                               + (" | האירוע עדיין נמשך" if ongoing else "")), ha="center", fontsize=11, color=GREY)
 
-def peak_note(ax, dy=0.0):
-    ax.annotate(H(f"שיא: {peak_q:.2f} {Q_UNIT}") + "\n" + H(f"{dayfmt(peak_t)} בשעה {peak_t:%H:%M}"),
-                xy=(peak_t, peak_q), xytext=(peak_t + pd.Timedelta(hours=20), peak_q * (0.9 + dy)),
-                fontsize=13, color=INK, fontweight="bold", va="center",
-                arrowprops=dict(arrowstyle="->", color=INK, lw=1.6))
+def two_graphs(rain_ax, flow_ax):
+    for a in (rain_ax, flow_ax):
+        style(a); days_axis(a)
+        a.axvspan(b0, b1, color=HOT, alpha=.22, zorder=1, lw=0)
+    # rain intensity
+    cols = [HOT if b0 <= t < b1 else LIGHT for t in hourly.index]
+    rain_ax.bar(hourly.index + pd.Timedelta(minutes=30), hourly.values, width=pd.Timedelta(minutes=55), color=cols, zorder=3)
+    rain_ax.set_ylabel(H("עוצמת הגשם (מ\"מ בשעה)"), fontsize=13, color=INK)
+    rain_ax.set_title(H("עוצמת הגשם"), loc="right", fontsize=16, color=INK, fontweight="bold", pad=10)
+    rain_ax.tick_params(labelbottom=False)
+    rain_ax.annotate(H(f"גשם חזק: {burst_mm:.1f} מ\"מ בשעה") + "\n" + H(f"{dayfmt(b0)}, בין השעות {b0:%H:%M} ל-{b1:%H:%M}"),
+                     xy=(b0 + pd.Timedelta(minutes=30), burst_mm), xytext=(b0 + pd.Timedelta(hours=30), burst_mm * 0.8),
+                     fontsize=13, color=HOT, fontweight="bold", va="center", arrowprops=dict(arrowstyle="->", color=HOT, lw=1.6))
+    rain_ax.text(0.99, 0.50, H(f"בשאר האירוע הגשם חלש יותר: עד {rest_max_rain:.1f} מ\"מ בשעה"), transform=rain_ax.transAxes,
+                 ha="right", va="center", fontsize=12, color=DARK)
+    # flow
+    flow_ax.fill_between(q.timestamp, q.discharge_cms, color=BLUE, alpha=.35, zorder=3)
+    flow_ax.plot(q.timestamp, q.discharge_cms, color=BLUE, lw=2, zorder=4)
+    flow_ax.set_ylim(0, 2.6); flow_ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
+    flow_ax.set_ylabel(H(f"זרימה ({Q})"), fontsize=13, color=INK)
+    flow_ax.set_title(H("הזרימה בנחל"), loc="right", fontsize=16, color=INK, fontweight="bold", pad=10)
+    flow_ax.annotate(H(f"שיא הזרימה: {peak_q:.2f} {Q}") + "\n" + H(f"{dayfmt(peak_t)}, בשעה {peak_t:%H:%M}"),
+                     xy=(peak_t, peak_q), xytext=(peak_t + pd.Timedelta(hours=30), peak_q * 0.85),
+                     fontsize=13, color=HOT, fontweight="bold", va="center", arrowprops=dict(arrowstyle="->", color=HOT, lw=1.6))
+    flow_ax.text(0.99, 0.30, H(f"בשאר האירוע הזרימה נמוכה: עד {rest_max_flow:.2f} {Q}"), transform=flow_ax.transAxes,
+                 ha="right", va="center", fontsize=12, color=DARK)
 
-def zoom_panel(ins, label=True):
-    """Flow after the peak on its own scale (small next to the peak)."""
-    t0 = peak_t + pd.Timedelta(hours=18)
-    z = q[q.timestamp >= t0]
-    ins.fill_between(z.timestamp, z.discharge_cms, color=BLUE, alpha=.35, lw=0, zorder=3)
-    ins.plot(z.timestamp, z.discharge_cms, color=BLUE, lw=1.8, zorder=4)
-    ins.set_ylim(0, np.ceil(z.discharge_cms.max() * 10) / 10 + 0.05); ins.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
 
-def headline(fig, y=0.965):
-    fig.text(0.5, y, H(f"{total_mm:.0f} מ\"מ גשם בשבוע – והנחל הגיע לשיא של {peak_q:.1f} {Q_UNIT}"),
-             ha="center", fontsize=20, fontweight="bold", color=INK)
-    fig.text(0.5, y - 0.045, H("נתוני גשם: גבעת רם | נתוני זרימה: עמק הצבאים" + (" | האירוע עדיין נמשך" if ongoing else "")),
-             ha="center", fontsize=12, color=GREY)
-
-def hourly_bars(ax, color):
-    ax.bar(hourly.index + pd.Timedelta(minutes=30), hourly.values, width=pd.Timedelta(minutes=55), color=color, zorder=3)
-
-# ---- A: rain, flow, flow zoom
-fig, (a1, a2, a3) = plt.subplots(3, 1, figsize=(10, 11), sharex=True, gridspec_kw={"height_ratios": [1, 1.3, 1], "hspace": 0.28})
-fig.subplots_adjust(top=0.85, left=0.1, right=0.96, bottom=0.06)
-for a in (a1, a2, a3): style(a); bands(a)
-hourly_bars(a1, "#4a90c2")
-a1.set_ylabel(H("גשם בשעה (מ\"מ)"), fontsize=13, color=INK)
-a1.set_title(H(f"1. כמה ירד גשם  –  סה\"כ {total_mm:.0f} מ\"מ"), loc="right", fontsize=15, color=INK, fontweight="bold")
-a2.fill_between(q.timestamp, q.discharge_cms, color=BLUE, alpha=.35, zorder=3); a2.plot(q.timestamp, q.discharge_cms, color=BLUE, lw=2, zorder=4)
-a2.set_ylabel(H(f"זרימה ({Q_UNIT})"), fontsize=13, color=INK)
-a2.set_title(H(f"2. כמה מים זרמו בנחל  –  סה\"כ {vol_r:,.0f} מ\"ק"), loc="right", fontsize=15, color=INK, fontweight="bold")
-q_axis(a2, 2.6); peak_note(a2)
-zoom_panel(a3); a3.set_ylabel(H(f"זרימה ({Q_UNIT})"), fontsize=13, color=INK)
-a3.set_title(H("3. אותו גרף בתקריב – בלי השיא, כדי לראות את שאר האירוע"), loc="right", fontsize=15, color=INK, fontweight="bold")
-day_axis(a3)
-headline(fig); fig.savefig("reports/public_A_three_panels.png", dpi=170); plt.close(fig)
-
-# ---- B: big numbers + one chart, axis cut below the peak
-CUT = 0.6
-fig = plt.figure(figsize=(10, 7.5))
-ax = fig.add_axes([0.1, 0.09, 0.86, 0.60]); style(ax); bands(ax)
-ax.fill_between(q.timestamp, q.discharge_cms, color=BLUE, alpha=.4, zorder=3)
-ax.plot(q.timestamp, q.discharge_cms, color=BLUE, lw=2.2, zorder=4, clip_on=True)
-ax.set_ylim(0, CUT); ax.set_ylabel(H(f"זרימה בנחל ({Q_UNIT})"), fontsize=13, color=INK); day_axis(ax)
-ax.yaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:g}"))
-ax.annotate(H(f"השיא: {peak_q:.2f} {Q_UNIT}") + "\n" + H(f"{dayfmt(peak_t)} בשעה {peak_t:%H:%M}") + "\n" + H("(גבוה מהגרף – הציר נחתך)"),
-            xy=(peak_t, CUT), xytext=(peak_t + pd.Timedelta(hours=22), CUT * 0.80), fontsize=13, color=INK, fontweight="bold", va="center",
-            arrowprops=dict(arrowstyle="-|>", color=INK, lw=2))
-axr = ax.twinx(); axr.bar(hourly.index + pd.Timedelta(minutes=30), hourly.values, width=pd.Timedelta(minutes=55), color=DARK, alpha=.6, zorder=2)
-axr.set_ylim(hourly.max() * 4.5, 0); axr.set_yticks([]); axr.spines[:].set_visible(False)
-fig.text(0.96, 0.725, H("עמודות כהות למעלה: גשם"), fontsize=12, color=DARK, ha="right")
-fig.text(0.04, 0.725, H("אזור כחול: מים בנחל"), fontsize=12, color=BLUE, ha="left")
-for x, big, small in [(0.84, f"{total_mm:.0f}", "מ\"מ גשם"), (0.5, f"{peak_q:.2f}", f"{Q_UNIT} – שיא הזרימה"), (0.16, f"{vol_r:,.0f}", "מ\"ק מים זרמו בנחל")]:
-    fig.text(x, 0.855, big, ha="center", fontsize=36, fontweight="bold", color=BLUE)
-    fig.text(x, 0.80, H(small), ha="center", fontsize=14, color=INK)
-fig.text(0.5, 0.96, H("אירוע הגשם האחרון בעמק הצבאים" + (" (עדיין נמשך)" if ongoing else "")), ha="center", fontsize=20, fontweight="bold", color=INK)
-fig.savefig("reports/public_B_big_numbers.png", dpi=170); plt.close(fig)
-
-# ---- C: cumulative rain vs flow + daily table
-fig = plt.figure(figsize=(10, 8.5))
-ax = fig.add_axes([0.1, 0.40, 0.78, 0.43]); style(ax); bands(ax)
-ax.fill_between(rr.date_time, rr.cum, color=DARK, alpha=.2, step="post", zorder=2)
-ax.plot(rr.date_time, rr.cum, color=DARK, lw=2.5, zorder=3)
-ax.set_ylabel(H("גשם מצטבר (מ\"מ)"), fontsize=13, color=DARK); ax.set_ylim(0, total_mm * 1.12); day_axis(ax)
-ax2 = ax.twinx(); ax2.plot(q.timestamp, q.discharge_cms, color=BLUE, lw=2.2, zorder=5)
-ax2.fill_between(q.timestamp, q.discharge_cms, color=BLUE, alpha=.25, zorder=4)
-ax2.set_ylabel(H(f"זרימה בנחל ({Q_UNIT})"), fontsize=13, color=BLUE); q_axis(ax2, 2.6)
-ax2.spines[["top"]].set_visible(False); ax2.tick_params(colors=BLUE, labelsize=12)
-ax.text(0.02, 0.96, H("קו כהה: כמה גשם הצטבר עד עכשיו"), transform=ax.transAxes, color=DARK, fontsize=13, va="top")
-ax.text(0.02, 0.88, H("קו כחול: כמה מים זורמים בנחל"), transform=ax.transAxes, color=BLUE, fontsize=13, va="top")
-ax2.annotate(H(f"שיא: {peak_q:.2f} {Q_UNIT}"), xy=(peak_t, peak_q), xytext=(peak_t + pd.Timedelta(hours=20), peak_q * 0.8),
-             fontsize=13, color=BLUE, fontweight="bold", arrowprops=dict(arrowstyle="->", color=BLUE, lw=1.5))
+# ---------------------------------------------------------------- A: two graphs
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(10, 9.5), sharex=True, gridspec_kw={"height_ratios": [1, 1.5], "hspace": 0.28})
+fig.subplots_adjust(top=0.82, left=0.1, right=0.96, bottom=0.07)
+two_graphs(a1, a2); a2.tick_params(labelbottom=True)
 headline(fig)
-days = list(pd.date_range(start.normalize(), end.normalize()))
-n = len(days); w = 0.86 / n
-fig.text(0.97, 0.325, H("לפי יום:"), ha="right", fontsize=13, color=GREY, fontweight="bold")
-for i, dd in enumerate(days):
-    m = rr[rr.date_time.dt.normalize() == dd].mm.sum(); mq = q[q.timestamp.dt.normalize() == dd].discharge_cms.max()
-    x = 0.95 - w * (i + 0.5)
-    if i % 2 == 0: fig.patches.append(plt.Rectangle((x - w / 2, 0.01), w, 0.29, transform=fig.transFigure, color=BAND, zorder=0))
-    fig.text(x, 0.255, H(DAYS[dd.weekday()]) + f"\n{dd:%d/%m}", ha="center", fontsize=11, color=GREY, fontweight="bold")
-    fig.text(x, 0.17, f"{m:.0f}", ha="center", fontsize=24, fontweight="bold", color=DARK)
-    fig.text(x, 0.13, H("מ\"מ גשם"), ha="center", fontsize=10, color=GREY)
-    fig.text(x, 0.075, f"{mq:.2f}" if np.isfinite(mq) else "–", ha="center", fontsize=24, fontweight="bold", color=BLUE)
-    fig.text(x, 0.035, H(f"שיא {Q_UNIT}"), ha="center", fontsize=10, color=GREY)
-fig.savefig("reports/public_C_daily_story.png", dpi=170); plt.close(fig)
+fig.savefig("reports/public_A_two_graphs.png", dpi=170); plt.close(fig)
+
+# ---------------------------------------------------------------- B: three numbers + the two graphs
+fig = plt.figure(figsize=(10, 11.5))
+fig.text(0.5, 0.972, H("גשם חזק של שעה אחת יצר את שיא הזרימה בנחל"), ha="center", fontsize=22, fontweight="bold", color=INK)
+fig.text(0.5, 0.945, H("אירוע הגשם האחרון בעמק הצבאים" + (" (עדיין נמשך)" if ongoing else "")), ha="center", fontsize=13, color=GREY)
+for x, big, small, col in [(0.84, f"{burst_mm:.1f}", "מ\"מ גשם בשעה אחת", HOT),
+                           (0.50, f"{peak_q:.2f}", f"{Q} – שיא הזרימה", HOT),
+                           (0.16, f"{vol:,.0f}", "מ\"ק מים זרמו בנחל", BLUE)]:
+    fig.text(x, 0.875, big, ha="center", fontsize=38, fontweight="bold", color=col)
+    fig.text(x, 0.848, H(small), ha="center", fontsize=13, color=INK)
+gs = fig.add_gridspec(2, 1, left=0.1, right=0.96, top=0.80, bottom=0.06, height_ratios=[1, 1.5], hspace=0.28)
+b_rain = fig.add_subplot(gs[0]); b_flow = fig.add_subplot(gs[1], sharex=b_rain)
+two_graphs(b_rain, b_flow); b_flow.tick_params(labelbottom=True)
+fig.savefig("reports/public_B_numbers_and_graphs.png", dpi=170); plt.close(fig)
+
+# ---------------------------------------------------------------- C: day-by-day table
+days = [dd for dd in pd.date_range(start.normalize(), end.normalize()) if rr[rr.date_time.dt.normalize() == dd].mm.sum() > 0]
+rows = [("כמה גשם ירד ביום", "מ\"מ", [rr[rr.date_time.dt.normalize() == dd].mm.sum() for dd in days], "{:.0f}"),
+        ("הגשם החזק ביותר", "מ\"מ בשעה", [hourly[hourly.index.normalize() == dd].max() for dd in days], "{:.1f}"),
+        ("שיא הזרימה ביום", Q, [q[q.timestamp.dt.normalize() == dd].discharge_cms.max() for dd in days], "{:.2f}")]
+hot_i = int(np.argmax(rows[2][2])); wet_i = int(np.argmax(rows[0][2]))
+fig = plt.figure(figsize=(10, 7.5)); headline(fig)
+n = len(days); left, right = 0.06, 0.76; w = (right - left) / n
+ytop = 0.78
+for i, dd in enumerate(days):                                   # columns: days, earliest next to the labels
+    x = right - w * (i + 0.5)          # right-to-left, like the text
+    if i == hot_i: fig.patches.append(plt.Rectangle((x - w / 2, 0.08), w, ytop + 0.035 - 0.08, transform=fig.transFigure, color="#fde6d2", zorder=0))
+    fig.text(x, ytop - 0.03, H(DAYS[dd.weekday()]) + f"\n{dd:%d/%m}", ha="center", va="center", fontsize=12,
+             color=HOT if i == hot_i else GREY, fontweight="bold")
+for k, (label, unit, vals, fmt) in enumerate(rows):
+    y = ytop - 0.17 - k * 0.2
+    fig.text(0.97, y + 0.03, H(label), ha="right", va="center", fontsize=14, color=INK, fontweight="bold")
+    fig.text(0.97, y - 0.02, H(f"({unit})"), ha="right", va="center", fontsize=11, color=GREY)
+    for i, v in enumerate(vals):
+        fig.text(right - w * (i + 0.5), y, fmt.format(v), ha="center", va="center", fontsize=22, fontweight="bold",
+                 color=HOT if i == hot_i else DARK)
+note = (f"{dayfmt(days[hot_i])} לא היה היום הגשום ביותר, אבל הגשם בו היה החזק ביותר – והזרימה בו הייתה הגבוהה ביותר"
+        if hot_i != wet_i else f"{dayfmt(days[hot_i])} היה היום עם הגשם החזק ביותר והזרימה הגבוהה ביותר")
+fig.text(0.5, 0.03, H(note), ha="center", fontsize=12, color=DARK, fontweight="bold")
+fig.savefig("reports/public_C_day_table.png", dpi=170); plt.close(fig)
