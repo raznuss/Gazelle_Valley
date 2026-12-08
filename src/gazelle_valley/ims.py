@@ -9,7 +9,8 @@ Same method as the manual procedure:
   * Where the download overlaps the existing file, the values must agree, otherwise
     nothing is written.
 
-The API token is read from the IMS_API_TOKEN environment variable (never stored in the repo).
+The API token is read from the IMS_API_TOKEN environment variable, or else from the file
+<DATA_ROOT>/ims_token.txt (outside the repo; never commit it).
 
 Usage:
     python -m gazelle_valley.ims [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--dry-run]
@@ -36,6 +37,17 @@ STATION_ID = 22          # JERUSALEM GIVAT RAM, 10-minute rain
 CHANNEL_ID = 1           # "Rain"
 WINTER = timezone(timedelta(hours=2))
 CHUNK_DAYS = 10
+
+
+def get_token() -> str:
+    """Token from IMS_API_TOKEN, else from DATA_ROOT/ims_token.txt."""
+    token = os.environ.get("IMS_API_TOKEN")
+    f = cfg.DATA_ROOT / "ims_token.txt"
+    if not token and f.exists():
+        token = f.read_text(encoding="utf-8").strip()
+    if not token:
+        raise RuntimeError(f"Set IMS_API_TOKEN or put the token in {f}")
+    return token
 
 
 def _get_json(url: str, token: str, retries: int = 8) -> dict:
@@ -67,9 +79,7 @@ def parse_records(payload: dict) -> pd.DataFrame:
 
 def fetch_rain(start: date, end: date, token: str | None = None) -> pd.DataFrame:
     """Fetch [start, end] (inclusive days) in chunks; returns GMT+2 timestamps."""
-    token = token or os.environ.get("IMS_API_TOKEN")
-    if not token:
-        raise RuntimeError("Set the IMS_API_TOKEN environment variable first.")
+    token = token or get_token()
     parts, d0 = [], start
     while d0 <= end:
         d1 = min(d0 + timedelta(days=CHUNK_DAYS - 1), end)
